@@ -19,14 +19,17 @@ Since `1.7.0`, multiple commands can be separated by `|` or newline, for example
 The `ping` response keeps the plugin version in `data`. Clients can use the optional `serverFamily` and `gameVersion` fields to identify the server.
 
 ## Applications using this plug-in
-- [GrasscutterTools](https://github.com/jie65535/GrasscutterCommandGenerator) —— Windows Client Tools
+- [GcTools](https://github.com/jie65535/GrasscutterCommandGenerator) —— Windows Client Tools
 - [JGrasscutterCommand](https://github.com/jie65535/JGrasscutterCommand) —— [Mirai](https://github.com/mamoe/mirai) Plugin, run commands in QQ
 - [Yunzai-GrasscutterCommand](https://github.com/Zyy-boop/Yunzai-GrasscutterCommand) —— Yunzai-bot plugin, execute commands in QQ
-- More...
 
 ## Server installation
 
-1. Download `opencommand-1.8.0.jar` from [Releases](https://github.com/jie65535/gc-opencommand-plugin/releases).
+**Local installation**　[GcTools 2.2.0](https://github.com/jie65535/GrasscutterCommandGenerator/releases/tag/v2.2.0) includes OpenCommand 1.8.0. Stop the server, open **Connect to a local server** on the connection page, select the server folder and follow the prompts. GcTools keeps existing settings or creates a missing configuration with a random token. Start the server and connect.
+
+**Manual installation**
+
+1. Download `opencommand-1.8.0.jar` from [GitHub](https://github.com/jie65535/gc-opencommand-plugin/releases/download/v1.8.0/opencommand-1.8.0.jar) or [Gitee](https://gitee.com/jie65535/gc-opencommand-plugin/releases/download/v1.8.0/opencommand-1.8.0.jar).
 2. Stop the server. If upgrading, back up the old JAR and configuration, then move the old JAR out of `plugins`. Keep your existing configuration.
 3. Place the new JAR in `plugins` and restart. Keep only one copy of OpenCommand in this folder.
 4. Test the address in GcTools and check the plugin version. If automatic detection fails, select the server type manually.
@@ -39,6 +42,8 @@ The `ping` response keeps the plugin version in `data`. Clients can use the opti
 4. Enjoy the convenience!
 
 ## Console connection
+
+GcTools reads the local token when you connect through local setup. For manual connections, follow the steps below. Keep configuration files, backups and logs containing tokens private.
 
 1. When starting for the first time, a `opencommand-plugin` directory will be generated under the `plugins` directory,
    open and edit `config.json`
@@ -60,8 +65,8 @@ The `ping` response keeps the plugin version in `data`. Clients can use the opti
 ## Build
 
 1. Clone this repository, open its root directory and set `JAVA_HOME` to JDK 21.
-2. Create `lib` and add a legacy Grasscutter JAR (tested with `grasscutter-1.7.0.jar`) and the [AstaPS 7.3.201 JAR](https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar). Name the AstaPS file `grasscutter-7.3.201.jar`.
-3. Run `gradlew.bat build` on Windows or `./gradlew build` on Linux. The combined plugin is written to `build/libs/opencommand-1.8.0.jar`.
+2. Create `lib` and use the same JARs as [CI](.github/workflows/build.yml). Save [Grasscutter 1.7.0](https://github.com/Grasscutters/Grasscutter/releases/download/v1.7.0/grasscutter-1.7.0.jar) as `grasscutter-1.7.0.jar` and [AstaPS 7.3.201](https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar) as `grasscutter-7.3.201.jar`.
+3. Run `gradlew.bat build` on Windows or `bash ./gradlew build` on Linux. The combined plugin is written to `build/libs/opencommand-1.8.0.jar`.
 
 ## Multi server
 ### Master server (Dispatch)

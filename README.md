@@ -19,14 +19,17 @@
 `ping` 响应的 `data` 仍为插件版本号。客户端可通过可选字段 `serverFamily` 和 `gameVersion` 识别服务端。
 
 ## 使用本插件的应用
-- [GrasscutterTools](https://github.com/jie65535/GrasscutterCommandGenerator) —— Windows 客户端工具
+- [GcTools](https://github.com/jie65535/GrasscutterCommandGenerator) —— Windows 客户端工具
 - [JGrasscutterCommand](https://github.com/jie65535/JGrasscutterCommand) —— [Mirai](https://github.com/mamoe/mirai) 插件，在QQ里执行命令
 - [Yunzai-GrasscutterCommand](https://github.com/Zyy-boop/Yunzai-GrasscutterCommand) —— Yunzai-bot插件，在QQ里执行命令
-- 待补充
 
 ## 服务端安装
 
-1. 从 [Releases](https://github.com/jie65535/gc-opencommand-plugin/releases) 下载 `opencommand-1.8.0.jar`。
+**本机安装**　[GcTools 2.2.0](https://github.com/jie65535/GrasscutterCommandGenerator/releases/tag/v2.2.0) 已内置 OpenCommand 1.8.0，无需单独下载。停服后打开「连接服务器 → 连接本地服务器」，选中服务端目录并按提示安装。已有配置会保留，缺少配置时工具会创建配置并生成令牌。启动服务端后即可连接。
+
+**手动安装**
+
+1. 从 [GitHub](https://github.com/jie65535/gc-opencommand-plugin/releases/download/v1.8.0/opencommand-1.8.0.jar) 或 [Gitee](https://gitee.com/jie65535/gc-opencommand-plugin/releases/download/v1.8.0/opencommand-1.8.0.jar) 下载 `opencommand-1.8.0.jar`。
 2. 停止服务端。升级时先备份旧插件和配置，把旧 JAR 移出 `plugins`，保留原配置。
 3. 将新 JAR 放入 `plugins` 后重启，确保该目录中只保留一份 OpenCommand。
 4. 在 GcTools 中点击「检测地址」，核对插件版本。未识别出分支时可手动选择服务端类型。
@@ -39,6 +42,8 @@
 4. 享受便利！
 
 ## 控制台连接
+
+使用 GcTools 本机助手连接时，工具会读取本机令牌。手动连接时按以下步骤操作。请勿分享包含令牌的配置文件、备份或日志。
 
 1. 首次启动时，会在 `plugins` 目录下生成一个 `opencommand-plugin` 目录，打开并编辑 `config.json`
 2. 设置 `consoleToken` 的值为你的连接秘钥，建议使用至少32字符的长随机字符串。（检测到为空时会自动生成，生成时会在控制台中输出）
@@ -57,8 +62,8 @@
 ## 插件构建说明
 
 1. 克隆仓库并进入根目录，将 `JAVA_HOME` 指向 JDK 21。
-2. 新建 `lib` 目录，放入旧版 Grasscutter JAR（已用 `grasscutter-1.7.0.jar` 测试）和 [AstaPS 7.3.201 JAR](https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar)。后者须命名为 `grasscutter-7.3.201.jar`。
-3. 在 Windows 执行 `gradlew.bat build`，在 Linux 执行 `./gradlew build`。两套接口共用的插件会生成在 `build/libs/opencommand-1.8.0.jar`。
+2. 新建 `lib` 目录，放入与 [CI](.github/workflows/build.yml) 一致的 [Grasscutter 1.7.0](https://github.com/Grasscutters/Grasscutter/releases/download/v1.7.0/grasscutter-1.7.0.jar) 和 [AstaPS 7.3.201](https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar)，分别命名为 `grasscutter-1.7.0.jar` 和 `grasscutter-7.3.201.jar`。
+3. 在 Windows 执行 `gradlew.bat build`，在 Linux 执行 `bash ./gradlew build`。两套接口共用的插件会生成在 `build/libs/opencommand-1.8.0.jar`。
 
 ## 多服务器
 ### 主服务器 (Dispatch)
