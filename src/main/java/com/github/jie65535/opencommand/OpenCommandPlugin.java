@@ -21,6 +21,7 @@ import com.github.jie65535.opencommand.socket.SocketClient;
 import com.github.jie65535.opencommand.socket.SocketServer;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.plugin.Plugin;
+import emu.grasscutter.server.http.Router;
 import emu.grasscutter.server.event.EventHandler;
 import emu.grasscutter.server.event.HandlerPriority;
 import emu.grasscutter.server.event.game.ReceiveCommandFeedbackEvent;
@@ -61,32 +62,35 @@ public final class OpenCommandPlugin extends Plugin {
 
     @Override
     public void onEnable() {
-        // 监听命令执行反馈
-        new EventHandler<>(ReceiveCommandFeedbackEvent.class)
-                .priority(HandlerPriority.HIGH)
-                .listener(EventListeners::onCommandResponse)
-                .register(this);
-        // 监听玩家离开事件
-        new EventHandler<>(PlayerQuitEvent.class)
-                .priority(HandlerPriority.NORMAL)
-                .listener(EventListeners::onPlayerQuit2)
-                .register(this);
-        if (runMode == Grasscutter.ServerRunMode.GAME_ONLY) {
-            // 仅运行游戏服务器时注册玩家加入和离开事件
-            new EventHandler<>(PlayerJoinEvent.class)
+        try {
+            // 监听命令执行反馈
+            new EventHandler<>(ReceiveCommandFeedbackEvent.class)
                     .priority(HandlerPriority.HIGH)
-                    .listener(EventListeners::onPlayerJoin)
+                    .listener(EventListeners::onCommandResponse)
                     .register(this);
+            // 监听玩家离开事件
             new EventHandler<>(PlayerQuitEvent.class)
-                    .priority(HandlerPriority.HIGH)
-                    .listener(EventListeners::onPlayerQuit)
+                    .priority(HandlerPriority.NORMAL)
+                    .listener(EventListeners::onPlayerQuit2)
                     .register(this);
-        } else if (runMode == Grasscutter.ServerRunMode.DISPATCH_ONLY) {
-            getHandle().addRouter(OpenCommandOnlyHttpHandler.class);
-        } else {
-            getHandle().addRouter(OpenCommandHandler.class);
+            if (runMode == Grasscutter.ServerRunMode.GAME_ONLY) {
+                // 仅运行游戏服务器时注册玩家加入和离开事件
+                new EventHandler<>(PlayerJoinEvent.class)
+                        .priority(HandlerPriority.HIGH)
+                        .listener(EventListeners::onPlayerJoin)
+                        .register(this);
+                new EventHandler<>(PlayerQuitEvent.class)
+                        .priority(HandlerPriority.HIGH)
+                        .listener(EventListeners::onPlayerQuit)
+                        .register(this);
+            } else {
+                getHandle().addRouter(selectRouter());
+            }
+            getLogger().info("[OpenCommand] Enabled. https://github.com/jie65535/gc-opencommand-plugin");
+        } catch (Throwable e) {
+            getLogger().error("[OpenCommand] Failed to enable plugin, Please submit an issue to https://github.com/jie65535/gc-opencommand-plugin/issues", e);
+            throw e;
         }
-        getLogger().info("[OpenCommand] Enabled. https://github.com/jie65535/gc-opencommand-plugin");
     }
 
     @Override
@@ -101,6 +105,34 @@ public final class OpenCommandPlugin extends Plugin {
 
     public OpenCommandData getData() {
         return data;
+    }
+
+    /** Select the route adapter matching the loaded Grasscutter HTTP API. */
+    private Class<? extends Router> selectRouter() {
+        for (var method : Router.class.getMethods()) {
+            if (!method.getName().equals("applyRoutes") || method.getParameterCount() != 1) {
+                continue;
+            }
+            var parameter = method.getParameterTypes()[0].getName();
+            if (parameter.equals("io.javalin.Javalin")) {
+                return LegacyRouter.class;
+            }
+            if (parameter.equals("io.javalin.config.RoutesConfig")) {
+                try {
+                    return Class.forName(getClass().getPackageName() + ".RoutesConfigRouter")
+                            .asSubclass(Router.class);
+                } catch (ClassNotFoundException exception) {
+                    throw new IllegalStateException(
+                            "The RoutesConfig router adapter is missing from the plugin JAR", exception);
+                }
+            }
+        }
+        throw new IllegalStateException("Unsupported Grasscutter Router.applyRoutes signature");
+    }
+
+    static io.javalin.http.Handler httpHandler() {
+        return instance.runMode == Grasscutter.ServerRunMode.DISPATCH_ONLY
+                ? OpenCommandOnlyHttpHandler::handle : OpenCommandHandler::handle;
     }
 
     private void loadConfig() {

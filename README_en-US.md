@@ -4,13 +4,19 @@
 
 A plugin that opens the GC command execution interface for third-party clients
 
+### OpenCommand 1.8.0
+
+The same JAR supports the legacy Grasscutter Javalin API on Java 17 and the AstaPS `RoutesConfig` API on Java 21. The plugin selects the route adapter at startup.
+
+Command replies include only synchronous feedback from the current invocation. Check asynchronous actions in game before retrying.
+
 Since `1.7.0`, multiple commands can be separated by `|` or newline, for example:
 ```shell
 /a 1 | /a 2
 /a 3
 ```
 
-Invoking `ping` the response data will contain the plugin version.
+The `ping` response keeps the plugin version in `data`. Clients can use the optional `serverFamily` and `gameVersion` fields to identify the server.
 
 ## Applications using this plug-in
 - [GrasscutterTools](https://github.com/jie65535/GrasscutterCommandGenerator) —— Windows Client Tools
@@ -20,9 +26,10 @@ Invoking `ping` the response data will contain the plugin version.
 
 ## Server installation
 
-1. Download the `jar` in [Release](https://github.com/jie65535/gc-opencommand-plugin/releases)
-2. Put it in the `grasscutter/plugins` folder
-3. Restart `grasscutter` server
+1. Download `opencommand-1.8.0.jar` from [Releases](https://github.com/jie65535/gc-opencommand-plugin/releases).
+2. Stop the server. If upgrading, back up the old JAR and configuration, then move the old JAR out of `plugins`. Keep your existing configuration.
+3. Place the new JAR in `plugins` and restart. Keep only one copy of OpenCommand in this folder.
+4. Test the address in GcTools and check the plugin version. If automatic detection fails, select the server type manually.
 
 ## Player
 
@@ -52,11 +59,9 @@ Invoking `ping` the response data will contain the plugin version.
 
 ## Build
 
-1. `git clone https://github.com/jie65535/gc-opencommand-plugin`
-2. `cd gc-opencommand-plugin`
-3. `mkdir lib`
-4. `mv path/to/grasscutter-1.x.x-dev.jar ./lib`
-5. `gradle build`
+1. Clone this repository, open its root directory and set `JAVA_HOME` to JDK 21.
+2. Create `lib` and add a legacy Grasscutter JAR (tested with `grasscutter-1.7.0.jar`) and the [AstaPS 7.3.201 JAR](https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar). Name the AstaPS file `grasscutter-7.3.201.jar`.
+3. Run `gradlew.bat build` on Windows or `./gradlew build` on Linux. The combined plugin is written to `build/libs/opencommand-1.8.0.jar`.
 
 ## Multi server
 ### Master server (Dispatch)
@@ -111,7 +116,7 @@ https://127.0.0.1/opencommand/api
 public final class JsonRequest {
     public String token = "";
     public String action = "";
-    public Seting server = "";
+    public String server = "";
     public Object data = null;
 }
 ```
@@ -123,12 +128,14 @@ public final class JsonResponse {
     public int retcode = 200;
     public String message = "Success";
     public Object data;
+    public String serverFamily;
+    public String gameVersion;
 }
 ```
 
 ### Actions
 
-#### `Test connect`
+#### `Test connection`
 
 ##### Request
 
@@ -138,11 +145,13 @@ public final class JsonResponse {
 
 ##### Response
 
-| Response | Response data | type     |
-|----------|---------------|----------|
-| retcode  | `200`         | `String` |
-| message  | `Success`     | `String` |
-| data     | `null`        | `null`   |
+| Field | Example | Type |
+|---|---|---|
+| retcode | `200` | Int |
+| message | `Success` | String |
+| data | `1.8.0` | String |
+| serverFamily | `AstaPS` | String, optional |
+| gameVersion | `7.3.0` | String, optional |
 
 #### `Get online players`
 

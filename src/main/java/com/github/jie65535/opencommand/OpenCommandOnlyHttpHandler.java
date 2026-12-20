@@ -27,10 +27,8 @@ import com.github.jie65535.opencommand.socket.packet.HttpPacket;
 import com.github.jie65535.opencommand.socket.packet.RunConsoleCommand;
 import com.github.jie65535.opencommand.socket.packet.player.Player;
 import com.github.jie65535.opencommand.socket.packet.player.PlayerEnum;
-import emu.grasscutter.server.http.Router;
 import emu.grasscutter.utils.Crypto;
 import emu.grasscutter.utils.Utils;
-import io.javalin.Javalin;
 import io.javalin.http.Context;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -39,12 +37,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
-public final class OpenCommandOnlyHttpHandler implements Router {
-
-    @Override
-    public void applyRoutes(Javalin javalin) {
-        javalin.post("/opencommand/api", OpenCommandOnlyHttpHandler::handle);
-    }
+public final class OpenCommandOnlyHttpHandler {
 
     private static final Map<String, Integer> codes = new HashMap<>();
     private static final Int2ObjectMap<Date> codeExpireTime = new Int2ObjectOpenHashMap<>();
@@ -86,7 +79,7 @@ public final class OpenCommandOnlyHttpHandler implements Router {
                 }
                 return;
             } else if (req.action.equals("ping")) {
-                context.json(new JsonResponse());
+                context.json(JsonResponse.ping(plugin.getVersion()));
                 return;
             } else if (req.action.equals("online")) {
                 context.json(new JsonResponse(200, "Success", SocketData.getOnlinePlayer()));

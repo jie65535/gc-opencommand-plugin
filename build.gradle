@@ -4,21 +4,35 @@ plugins {
 }
 
 group 'com.github.jie65535.opencommand'
-version '1.7.0'
+version '1.8.0'
 
-sourceCompatibility = 17
-targetCompatibility = 17
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    implementation fileTree(dir: 'lib', include: ['*.jar'])
+    compileOnly fileTree(dir: 'lib', include: ['*.jar'], exclude: ['grasscutter-7.3.201.jar'])
 }
 
-jar {
-    jar.baseName = 'opencommand'
+sourceSets {
+    modern {
+        compileClasspath = files(sourceSets.main.output, 'lib/grasscutter-7.3.201.jar')
+    }
+}
 
-    destinationDir = file(".")
+tasks.named('compileModernJava') {
+    options.release = 21
+}
+
+tasks.named('jar') {
+    dependsOn tasks.named('modernClasses')
+    archiveBaseName = 'opencommand'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from sourceSets.modern.output
 }

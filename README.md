@@ -4,13 +4,19 @@
 
 一个为第三方客户端开放GC命令执行接口的插件
 
+### OpenCommand 1.8.0
+
+同一份 JAR 兼容 Grasscutter 的旧版 Javalin 路由（Java 17）和 AstaPS 的 `RoutesConfig` 路由（Java 21）。插件在启动时自动选择对应接口。
+
+命令接口只收集本次调用的同步反馈。异步操作可能已生效，请在游戏内确认后再决定是否重试。
+
 自 `1.7.0` 起可以通过 `|` 或者换行来分隔多条命令，例如：
 ```shell
 /a 1 | /a 2
 /a 3
 ```
 
-调用 `ping` 响应数据将包含插件版本号。
+`ping` 响应的 `data` 仍为插件版本号。客户端可通过可选字段 `serverFamily` 和 `gameVersion` 识别服务端。
 
 ## 使用本插件的应用
 - [GrasscutterTools](https://github.com/jie65535/GrasscutterCommandGenerator) —— Windows 客户端工具
@@ -20,9 +26,10 @@
 
 ## 服务端安装
 
-1. 在 [Release](https://github.com/jie65535/gc-opencommand-plugin/releases) 下载 `jar`
-2. 放入 `grasscutter/plugins` 文件夹
-3. 重启 `grasscutter` 即可生效
+1. 从 [Releases](https://github.com/jie65535/gc-opencommand-plugin/releases) 下载 `opencommand-1.8.0.jar`。
+2. 停止服务端。升级时先备份旧插件和配置，把旧 JAR 移出 `plugins`，保留原配置。
+3. 将新 JAR 放入 `plugins` 后重启，确保该目录中只保留一份 OpenCommand。
+4. 在 GcTools 中点击「检测地址」，核对插件版本。未识别出分支时可手动选择服务端类型。
 
 ## 玩家使用流程
 
@@ -49,10 +56,9 @@
 
 ## 插件构建说明
 
-1. 克隆仓库
-2. 在目录下新建 `lib` 目录
-3. 将 `grasscutter.jar` 放入 `lib` 目录
-4. 执行 `gradle build`
+1. 克隆仓库并进入根目录，将 `JAVA_HOME` 指向 JDK 21。
+2. 新建 `lib` 目录，放入旧版 Grasscutter JAR（已用 `grasscutter-1.7.0.jar` 测试）和 [AstaPS 7.3.201 JAR](https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar)。后者须命名为 `grasscutter-7.3.201.jar`。
+3. 在 Windows 执行 `gradlew.bat build`，在 Linux 执行 `./gradlew build`。两套接口共用的插件会生成在 `build/libs/opencommand-1.8.0.jar`。
 
 ## 多服务器
 ### 主服务器 (Dispatch)
@@ -119,6 +125,8 @@ public final class JsonResponse {
     public int retcode = 200;
     public String message = "Success";
     public Object data;
+    public String serverFamily;
+    public String gameVersion;
 }
 ```
 
@@ -134,11 +142,13 @@ public final class JsonResponse {
 
 ##### Response
 
-| 返回参数    | 返回数据      | 类型       |
-|---------|-----------|----------|
-| retcode | `200`     | `Int`    |
-| message | `Success` | `String` |
-| data    | `null`    | `null`   |
+| 返回参数 | 示例 | 类型 |
+|---|---|---|
+| retcode | `200` | Int |
+| message | `Success` | String |
+| data | `1.8.0` | String |
+| serverFamily | `AstaPS` | String，可选 |
+| gameVersion | `7.3.0` | String，可选 |
 
 #### `获取在线玩家`
 

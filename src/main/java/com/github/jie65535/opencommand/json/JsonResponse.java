@@ -22,6 +22,29 @@ public final class JsonResponse {
     public String message = "Success";
     public Object data;
 
+    // Optional discovery fields. Older clients still read the plugin version from data.
+    public String serverFamily;
+    public String gameVersion;
+
+    public static JsonResponse ping(String version) {
+        var response = new JsonResponse(version);
+        response.gameVersion = emu.grasscutter.GameConstants.VERSION;
+        // RoutesConfig alone identifies a Javalin API, not a particular command dialect.
+        if (hasCommand("AvatarCommand") && hasCommand("KresnikCommand")) {
+            response.serverFamily = "AstaPS";
+        } else if (hasCommand("erCommand") && hasCommand("SceneTeleporterCommand")) {
+            response.serverFamily = "LunaGC";
+        } else if (hasCommand("SetConstCommand") && hasCommand("KillAllCommand")) {
+            response.serverFamily = "Grasscutter";
+        }
+        return response;
+    }
+
+    private static boolean hasCommand(String name) {
+        var path = "/emu/grasscutter/command/commands/" + name + ".class";
+        return emu.grasscutter.Grasscutter.class.getResource(path) != null;
+    }
+
     public JsonResponse() {
 
     }

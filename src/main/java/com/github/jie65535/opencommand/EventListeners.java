@@ -24,18 +24,20 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.server.event.game.ReceiveCommandFeedbackEvent;
 import emu.grasscutter.server.event.player.PlayerJoinEvent;
 import emu.grasscutter.server.event.player.PlayerQuitEvent;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import java.util.ArrayList;
 
 public final class EventListeners {
 
-    private static StringBuilder consoleMessageHandler;
-    private static final Int2ObjectMap<StringBuilder> playerMessageHandlers = new Int2ObjectOpenHashMap<>();
+    // Feedback events have no request ID. Late replies from a game thread must
+    // never be appended to another HTTP or socket request for the same player.
+    private static final ThreadLocal<StringBuilder> consoleMessageHandler = new ThreadLocal<>();
+    private static final ConcurrentHashMap<Integer, StringBuilder> playerMessageHandlers = new ConcurrentHashMap<>();
 
     public static void setConsoleMessageHandler(StringBuilder handler) {
-        consoleMessageHandler = handler;
+        if (handler == null) consoleMessageHandler.remove();
+        else consoleMessageHandler.set(handler);
     }
 
     /**
@@ -45,12 +47,7 @@ public final class EventListeners {
      * @return 新的玩家消息处理类
      */
     public static StringBuilder getPlayerMessageHandler(int uid) {
-        var handler = playerMessageHandlers.get(uid);
-        if (handler == null) {
-            handler = new StringBuilder();
-            playerMessageHandlers.put(uid, handler);
-        }
-        return handler;
+        return playerMessageHandlers.computeIfAbsent(uid, ignored -> new StringBuilder());
     }
 
     /**
@@ -59,9 +56,10 @@ public final class EventListeners {
     public static void onCommandResponse(ReceiveCommandFeedbackEvent event) {
         StringBuilder handler;
         if (event.getPlayer() == null) {
-            handler = consoleMessageHandler;
+            handler = consoleMessageHandler.get();
         } else {
             handler = playerMessageHandlers.get(event.getPlayer().getUid());
+            if (handler == null || !Thread.holdsLock(handler)) return;
         }
 
         if (handler != null) {
@@ -112,8 +110,6 @@ public final class EventListeners {
      */
     public static void onPlayerQuit2(PlayerQuitEvent playerQuitEvent) {
         var uid = playerQuitEvent.getPlayer().getUid();
-        if (playerMessageHandlers.containsKey(uid)) {
-            playerMessageHandlers.remove(uid);
-        }
+        playerMessageHandlers.remove(uid);
     }
 }

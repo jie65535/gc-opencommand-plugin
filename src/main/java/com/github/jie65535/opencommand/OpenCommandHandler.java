@@ -23,10 +23,8 @@ import com.github.jie65535.opencommand.model.Client;
 import com.github.jie65535.opencommand.socket.SocketData;
 import emu.grasscutter.command.CommandMap;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.server.http.Router;
 import emu.grasscutter.utils.Crypto;
 import emu.grasscutter.utils.Utils;
-import io.javalin.Javalin;
 import io.javalin.http.Context;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -36,12 +34,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
-public final class OpenCommandHandler implements Router {
-
-    @Override
-    public void applyRoutes(Javalin javalin) {
-        javalin.post("/opencommand/api", OpenCommandHandler::handle);
-    }
+public final class OpenCommandHandler {
 
     private static final Map<String, Integer> codes = new HashMap<>();
     private static final Int2ObjectMap<Date> codeExpireTime = new Int2ObjectOpenHashMap<>();
@@ -84,7 +77,7 @@ public final class OpenCommandHandler implements Router {
                 }
                 return;
             } else if (req.action.equals("ping")) {
-                context.json(new JsonResponse(plugin.getVersion()));
+                context.json(JsonResponse.ping(plugin.getVersion()));
                 return;
             } else if (req.action.equals("online")) {
                 var p = new ArrayList<String>();
@@ -120,8 +113,9 @@ public final class OpenCommandHandler implements Router {
                             context.json(new JsonResponse(resultCollector.toString()));
                         } catch (Exception e) {
                             plugin.getLogger().warn("Run command failed.", e);
-                            EventListeners.setConsoleMessageHandler(null);
                             context.json(new JsonResponse(500, "error", e.getLocalizedMessage()));
+                        } finally {
+                            EventListeners.setConsoleMessageHandler(null);
                         }
                     }
                     return;
