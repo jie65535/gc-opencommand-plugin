@@ -1,53 +1,61 @@
-name: "Build"
+name: Build
+
 on:
-  workflow_dispatch: ~
+  workflow_dispatch:
   push:
+    branches: [master]
     paths:
-      - "**.java"
-    branches:
-      - "master"
+      - 'src/**'
+      - '*.gradle*'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew*'
+      - '.github/workflows/build.yml'
   pull_request:
     paths:
-      - "**.java"
-    types:
-      - opened
-      - synchronize
-      - reopened
+      - 'src/**'
+      - '*.gradle*'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew*'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
 jobs:
   Build-Jar:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - name: Cache gradle files
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ./.gradle/loom-cache
-          key: ${{ runner.os }}-gradle-${{ hashFiles('*.gradle', 'gradle.properties', '**/*.accesswidener') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
-      - name: Download latest grasscutter jar
-        run: wget https://nightly.link/Grasscutters/Grasscutter/workflows/build/development/Grasscutter.zip && mkdir lib && unzip Grasscutter.zip -d lib
+          cache: gradle
 
-      - name: Download Asta API jar
-        run: wget https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar -O lib/grasscutter-7.3.201.jar
-        
-      - name: Change permission
-        run: chmod +x gradlew
-      
-      - name: Run Gradle
-        run: ./gradlew jar
-        
+      # The two source sets compile against different Router APIs.
+      - name: Download Grasscutter 1.7.0 and AstaPS 7.3.201
+        run: |
+          mkdir -p lib
+          curl -fsSL --retry 3 --retry-all-errors --max-time 180 \
+            https://github.com/Grasscutters/Grasscutter/releases/download/v1.7.0/grasscutter-1.7.0.jar \
+            -o lib/grasscutter-1.7.0.jar
+          curl -fsSL --retry 3 --retry-all-errors --max-time 180 \
+            https://github.com/MeChen618/AstaPS/releases/download/7.3.201/grasscutter.jar \
+            -o lib/grasscutter-7.3.201.jar
+          sha256sum --check <<'CHECKSUMS'
+          4a749b3c738cd64a79aa4788f74be14576fc15dfc610ef891c52233c2eb32f93  lib/grasscutter-1.7.0.jar
+          676988d13ccd34f2256090db90e270a68aaca6d5d1afc48e58bd1ca8d3586d65  lib/grasscutter-7.3.201.jar
+          CHECKSUMS
+
+      - name: Build plugin
+        run: |
+          bash ./gradlew --no-daemon jar
+          sha256sum build/libs/opencommand*.jar
+
       - name: Upload build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: opencommand
           path: build/libs/opencommand*.jar
